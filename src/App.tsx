@@ -64,38 +64,59 @@ export default function App(){
  </div>
 }
 
+function escapeSvg(value:string){return value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]||c))}
+function buildCreativeArtwork(headline:string,subtitle:string,goal:string){
+ const palettes=[['#071b35','#154f72','#22c7c9','#d9fbff'],['#170d32','#54258b','#ed4ca5','#fff0fa'],['#101a27','#315c48','#a4e6b0','#f2ffe9'],['#20112b','#9a452e','#ffb45f','#fff1d8'],['#111827','#263b91','#6d8cff','#eff3ff'],['#24152d','#7550a1','#e0a7ff','#fff5ff']];
+ const p=palettes[Math.floor(Math.random()*palettes.length)],layout=Math.floor(Math.random()*5),seed=Math.floor(Math.random()*9999);
+ const title=escapeSvg(headline),sub=escapeSvg(subtitle),label=escapeSvg(goal.toUpperCase());
+ const motifs=[
+  `<circle cx="850" cy="310" r="310" fill="${p[2]}" opacity=".22"/><circle cx="850" cy="310" r="220" fill="none" stroke="${p[3]}" stroke-width="2" opacity=".35"/><circle cx="850" cy="310" r="145" fill="none" stroke="${p[2]}" stroke-width="32" opacity=".65"/>`,
+  `<path d="M650 -80 L1160 260 L720 720 L420 390Z" fill="${p[2]}" opacity=".28"/><path d="M820 0 L1160 230 L920 500 L620 270Z" fill="none" stroke="${p[3]}" stroke-width="5" opacity=".45"/>`,
+  `<path d="M540 0 Q1080 260 620 650 T1160 1350" fill="none" stroke="${p[2]}" stroke-width="110" opacity=".22"/><path d="M680 0 Q1220 260 760 650 T1300 1350" fill="none" stroke="${p[3]}" stroke-width="3" opacity=".6"/>`,
+  `<g fill="${p[2]}" opacity=".32">${Array.from({length:9},(_,i)=>`<rect x="${610+(i%3)*150}" y="${120+Math.floor(i/3)*150}" width="105" height="105" rx="${i%2?52:12}" transform="rotate(${(i%2?15:-12)} ${662+(i%3)*150} ${172+Math.floor(i/3)*150})"/>`).join('')}</g>`,
+  `<path d="M620 80 Q850 -80 1080 80 L1080 590 Q850 760 620 590Z" fill="${p[2]}" opacity=".2"/><path d="M700 110 Q850 0 1000 110 L1000 520 Q850 640 700 520Z" fill="none" stroke="${p[3]}" stroke-width="4" opacity=".5"/>`
+ ];
+ const titleSize=title.length>22?61:76;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><defs><linearGradient id="bg${seed}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p[0]}"/><stop offset=".58" stop-color="${p[1]}"/><stop offset="1" stop-color="${p[0]}"/></linearGradient><filter id="blur${seed}"><feGaussianBlur stdDeviation="65"/></filter></defs><rect width="1080" height="1350" fill="url(#bg${seed})"/><ellipse cx="860" cy="270" rx="300" ry="240" fill="${p[2]}" opacity=".25" filter="url(#blur${seed})"/>${motifs[layout]}<path d="M70 180H1010" stroke="${p[3]}" opacity=".3"/><text x="78" y="132" fill="${p[3]}" font-family="Arial,sans-serif" font-size="42" font-weight="800" letter-spacing="9">JNBPLAY</text><text x="78" y="245" fill="${p[2]}" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4">${label}</text><foreignObject x="72" y="440" width="920" height="330"><div xmlns="http://www.w3.org/1999/xhtml" style="font:800 ${titleSize}px Arial,sans-serif;color:${p[3]};line-height:1.08;letter-spacing:-2px;overflow-wrap:anywhere">${title}</div></foreignObject><foreignObject x="80" y="790" width="850" height="180"><div xmlns="http://www.w3.org/1999/xhtml" style="font:500 32px Arial,sans-serif;color:${p[3]};line-height:1.4;opacity:.9">${sub}</div></foreignObject><rect x="78" y="1080" width="475" height="92" rx="46" fill="${p[2]}"/><text x="315" y="1138" text-anchor="middle" fill="${p[0]}" font-family="Arial,sans-serif" font-size="28" font-weight="800">FALE NO WHATSAPP</text><text x="80" y="1265" fill="${p[3]}" opacity=".75" font-family="Arial,sans-serif" font-size="23" letter-spacing="3">SUA EXPERIÊNCIA COMEÇA AQUI</text></svg>`;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
 function AIStudio({onCreate}:{onCreate:(p:Post)=>void}){
  const [goal,setGoal]=useState('Conquistar novos clientes');
  const [audience,setAudience]=useState('Pessoas que buscam praticidade para assistir seus conteúdos favoritos');
  const [tone,setTone]=useState('Persuasivo e profissional');
  const [format,setFormat]=useState('Arte');
- const [campaign,setCampaign]=useState<{title:string;caption:string;headline:string;subtitle:string;hashtags:string[];script:string}|null>(null);
+ const [campaign,setCampaign]=useState<{title:string;caption:string;headline:string;subtitle:string;hashtags:string[];script:string;artwork:string}|null>(null);
  function generate(){
-  const opening=goal.includes('inativos')?'Sentimos sua falta!':'Está na hora de conhecer uma nova experiência de entretenimento!';
+  const returning=goal.includes('inativos');
+  const opening=returning?'Sentimos sua falta! Que tal voltar a aproveitar a experiência JNBPLAY?':'Está na hora de conhecer uma nova experiência de entretenimento!';
   const benefit='A JNBPLAY reúne praticidade e suporte para ajudar você a aproveitar seus conteúdos favoritos.';
   const cta='Quer saber como funciona? Chame nossa equipe pelo WhatsApp e tire suas dúvidas.';
-  const title=goal.includes('inativos')?'Convite especial para voltar à JNBPLAY':'Conheça a experiência JNBPLAY';
+  const title=returning?'Convite especial para voltar à JNBPLAY':'Conheça a experiência JNBPLAY';
+  const headline=returning?'SENTIMOS SUA FALTA!':'CONHEÇA A JNBPLAY';
+  const subtitle='Praticidade e suporte para sua experiência de entretenimento.';
   const caption=[opening,benefit,cta,'📲 Atendimento pelo WhatsApp: 11 94889-7569'].join('\\n\\n');
   const hashtags=['#JNBPLAY','#Entretenimento','#Streaming','#Novidade','#Diversão'];
   const script='ROTEIRO SUGERIDO (15–20 segundos)\\n1. Abertura: “Procurando mais praticidade para aproveitar seus conteúdos favoritos?”\\n2. Apresentação: “Conheça a JNBPLAY e fale com nossa equipe para saber mais.”\\n3. Encerramento: “Chame agora no WhatsApp: 11 94889-7569.”';
-  setCampaign({title,caption,headline:goal.includes('inativos')?'SENTIMOS SUA FALTA!':'CONHEÇA A JNBPLAY',subtitle:'Praticidade e suporte para sua experiência de entretenimento.',hashtags,script});
+  const artwork=buildCreativeArtwork(headline,subtitle,goal);
+  setCampaign({title,caption,headline,subtitle,hashtags,script,artwork});
  }
  return <section className="ai-studio">
-  <div className="page-heading"><div><span className="eyebrow">ASSISTENTE DE CAMPANHAS</span><h1>Assistente JNBPLAY</h1><p>Crie ideias, legendas, hashtags e roteiros usando modelos locais gratuitos.</p></div><span className="status-pill green">Sem cobrança de API</span></div>
-  <div className="panel ai-panel"><div className="ai-intro"><div className="ai-spark">✦</div><div><h2>O que vamos divulgar?</h2><p>Escolha o objetivo e o assistente monta uma primeira versão para você revisar.</p></div></div>
+  <div className="page-heading"><div><span className="eyebrow">ASSISTENTE DE CAMPANHAS</span><h1>Assistente JNBPLAY</h1><p>Crie campanhas com artes gráficas diferentes a cada geração.</p></div><span className="status-pill green">Sem cobrança de API</span></div>
+  <div className="panel ai-panel"><div className="ai-intro"><div className="ai-spark">✦</div><div><h2>O que vamos divulgar?</h2><p>Escolha o objetivo e gere uma nova composição visual para revisar.</p></div></div>
    <div className="ai-fields"><label>Objetivo<select value={goal} onChange={e=>setGoal(e.target.value)}><option>Conquistar novos clientes</option><option>Reativar clientes inativos</option><option>Divulgar a marca JNBPLAY</option><option>Gerar conversas no WhatsApp</option><option>Apresentar benefícios e suporte</option></select></label>
    <label>Público-alvo<input value={audience} onChange={e=>setAudience(e.target.value)}/></label>
    <div className="two-fields"><label>Tom da comunicação<select value={tone} onChange={e=>setTone(e.target.value)}><option>Persuasivo e profissional</option><option>Amigável e descontraído</option><option>Direto e objetivo</option><option>Elegante e moderno</option></select></label><label>Formato<select value={format} onChange={e=>setFormat(e.target.value)}><option>Arte</option><option>Vídeo</option><option>Reels</option><option>Story</option><option>Carrossel</option></select></label></div>
-   <button className="btn primary" onClick={generate}>✦ Gerar campanha gratuita</button>
+   <button className="btn primary" onClick={generate}>✦ Gerar campanha e nova arte</button>
   </div></div>
-  {campaign&&<div className="panel ai-result"><div className="panel-title"><div><h2>Campanha sugerida</h2><p>Revise as informações antes de salvar.</p></div><span className="status-pill amber">Rascunho gerado</span></div>
+  {campaign&&<div className="panel ai-result"><div className="panel-title"><div><h2>Campanha sugerida</h2><p>Uma nova composição visual foi criada. Gere novamente para variar a arte.</p></div><span className="status-pill amber">Rascunho gerado</span></div>
+   <img className="ai-generated-art" src={campaign.artwork} alt="Arte gráfica JNBPLAY gerada automaticamente"/>
    <label>Título<input readOnly value={campaign.title}/></label><label>Legenda<textarea readOnly rows={6} value={campaign.caption}/></label>
    <div className="ai-hashtags"><b>Hashtags sugeridas</b><p>{campaign.hashtags.join(' ')}</p></div>
    <div className="ai-hashtags"><b>Texto para a arte</b><p>{campaign.headline}<br/>{campaign.subtitle}</p></div>
    <div className="ai-hashtags"><b>Roteiro de vídeo</b><p style={{whiteSpace:'pre-line'}}>{campaign.script}</p></div>
-   <button className="btn primary" onClick={()=>onCreate({...empty(),title:campaign.title,caption:campaign.caption+'\\n\\n'+campaign.hashtags.join(' '),format})}>Editar e salvar no estúdio →</button>
+   <button className="btn primary" onClick={()=>onCreate({...empty(),title:campaign.title,caption:campaign.caption+'\\n\\n'+campaign.hashtags.join(' '),format,mediaData:campaign.artwork,mediaName:'arte-jnbplay.svg',mediaType:'image/svg+xml'})}>Editar e salvar no estúdio →</button>
   </div>}
-  <p className="hint">Este assistente funciona sem conexão com serviços de IA: usa modelos e regras locais, não um modelo generativo como ChatGPT. O público informado (“{audience}”) e o tom “{tone}” servem como orientação para sua revisão. Não publica nem agenda automaticamente.</p>
+  <p className="hint">As artes são compostas automaticamente no próprio navegador, com paletas, formas e layouts variáveis, sem API paga. Isso cria designs gráficos novos, mas não gera fotografias ou ilustrações realistas como um modelo de imagem generativo. O público (“{audience}”) e o tom (“{tone}”) ficam disponíveis para sua revisão. Não publica nem agenda automaticamente.</p>
  </section>
 }
 \nfunction Stat({label,value,icon,note}:{label:string,value:number,icon:string,note:string}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><i>{icon}</i></div><strong>{value}</strong><small>{note}</small></div>}
